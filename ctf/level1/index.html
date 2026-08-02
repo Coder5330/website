@@ -19,9 +19,8 @@
   }
 
   const existingToken = getCookie('token');
-
   if (!existingToken) {
-    document.cookie = "token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiZ3Vlc3QifQ.abc123; path=/";
+    document.cookie = "token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiZ3Vlc3QifQ.abc123; path=/ctf/level1/";
   }
 
   function checkAccess() {

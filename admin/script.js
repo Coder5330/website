@@ -22,7 +22,35 @@ function _esc(str) {
 
   loadScores();
   loadCtf();
+  loadSiteToggles();
 })();
+
+// ── Site Toggles ─────────────────────────────────────────────────────────────
+
+async function loadSiteToggles() {
+  const { data } = await sb.from('site_settings').select('key, value');
+  (data || []).forEach(r => _applySetting(r.key, r.value));
+}
+
+function _applySetting(key, value) {
+  const enabled = value === 'true';
+  if (key === 'rickroll_enabled') {
+    const btn = document.getElementById('toggle-rickroll');
+    if (!btn) return;
+    btn.textContent = enabled ? 'enabled' : 'disabled';
+    btn.style.background = enabled ? 'rgba(34,197,94,0.1)' : 'rgba(245,158,11,0.1)';
+    btn.style.borderColor = enabled ? 'rgba(34,197,94,0.3)' : 'rgba(245,158,11,0.3)';
+    btn.style.color = enabled ? '#22c55e' : '#f59e0b';
+    btn.dataset.value = value;
+  }
+}
+
+async function toggleSetting(key, btn) {
+  const newVal = btn.dataset.value === 'true' ? 'false' : 'true';
+  const { error } = await sb.from('site_settings').update({ value: newVal }).eq('key', key);
+  if (error) { alert(error.message); return; }
+  _applySetting(key, newVal);
+}
 
 function scoreBadge(game) {
   return { typing: 'badge-typing', cps: 'badge-cps', clicker: 'badge-clicker' }[game] || 'badge-other';

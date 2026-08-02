@@ -9,7 +9,6 @@
 <body>
   <ul class="menu">
     <li><a href="../index.html">Homepage</a></li>
-    <li><a href="../about/index.html">About</a></li>
   </ul>
 
   <div class="header">
@@ -112,13 +111,10 @@
   <script src="../menu.js"></script>
   <script>
     const POINTS = { tutorial: 100, level1: 200, level2: 300 };
+    const LEVEL_NUM = { tutorial: 0, level1: 1, level2: 2 };
+    const LEVEL_ID  = { 0: 'tutorial', 1: 'level1', 2: 'level2' };
     const TOTAL = 3;
     let solved = {};
-
-    async function getToken() {
-      const { data: { session } } = await sb.auth.getSession();
-      return session?.access_token;
-    }
 
     function updateStats() {
       const s = Object.keys(solved).length;
@@ -138,12 +134,11 @@
     }
 
     async function loadProgress() {
-      const token = await getToken();
-      const res = await fetch('/api/ctf-progress', {
-        headers: { 'Authorization': 'Bearer ' + token }
-      });
-      const data = await res.json();
-      solved = data.solved || {};
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return;
+      const { data } = await sb.from('ctf_progress').select('level').eq('player_id', session.user.id);
+      solved = {};
+      (data || []).forEach(r => { const id = LEVEL_ID[r.level]; if (id) solved[id] = true; });
       Object.keys(solved).forEach(id => markSolved(id));
       updateStats();
     }
@@ -154,29 +149,23 @@
       if (!val) return;
       msg.className = 'msg';
       msg.textContent = 'checking...';
-
-      const token = await getToken();
       try {
-        const res = await fetch('/api/check', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + token
-          },
-          body: JSON.stringify({ level: id, flag: val })
-        });
-        const data = await res.json();
-        if (data.correct) {
+        const { data: { session } } = await sb.auth.getSession();
+        const { data, error } = await sb.rpc('check_ctf_flag', { p_level: LEVEL_NUM[id], p_flag: val, p_user_id: session.user.id });
+        if (error) throw error;
+        if (data) {
           solved[id] = true;
           markSolved(id);
           updateStats();
+          msg.className = 'msg ok';
+          msg.textContent = '✓ correct!';
         } else {
           msg.className = 'msg err';
           msg.textContent = '✗ incorrect flag';
         }
-      } catch {
+      } catch (e) {
         msg.className = 'msg err';
-        msg.textContent = 'error reaching server';
+        msg.textContent = 'error: ' + (e.message || 'unknown');
       }
     }
 
