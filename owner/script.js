@@ -649,6 +649,7 @@ function _applySetting(key, value) {
   const btnMap = {
     pw_reset_enabled: 'toggle-pw-reset',
     rickroll_enabled: 'toggle-rickroll',
+    games_force_block: 'toggle-games-block',
   };
   const btnId = btnMap[key];
   if (!btnId) return;
