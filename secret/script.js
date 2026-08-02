@@ -25,7 +25,7 @@ function _esc(str) {
 
   _currentUser = session.user;
 
-  const { data: profile } = await sb.from('users').select('secret_hash, display_name').eq('id', _currentUser.id).single();
+  const { data: profile } = await sb.from('users').select('secret_hash, display_name, secret_unlocked').eq('id', _currentUser.id).single();
   _displayName = profile?.display_name || _currentUser.email.split('@')[0];
 
   if (!profile?.secret_hash) {
@@ -38,6 +38,15 @@ function _esc(str) {
   window.__challenge = profile.secret_hash;
   console.log('%c[SECRET ROOM] SHA-256 = ' + profile.secret_hash, 'color:#ef4444');
   // ============================================================
+
+  // If they've unlocked before, skip the gate
+  if (profile.secret_unlocked) {
+    document.getElementById('gate').style.display = 'none';
+    document.getElementById('chat').style.display = 'block';
+    document.body.style.alignItems = 'flex-start';
+    initChat();
+    return;
+  }
 
   document.getElementById('key-input').addEventListener('keydown', e => {
     if (e.key === 'Enter') tryKey();
@@ -60,6 +69,9 @@ async function tryKey() {
     msg.textContent = 'wrong key.';
     return;
   }
+
+  // Remember they unlocked so we skip the gate next time
+  await sb.from('users').update({ secret_unlocked: true }).eq('id', _currentUser.id);
 
   document.getElementById('gate').style.display = 'none';
   document.getElementById('chat').style.display = 'block';

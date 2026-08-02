@@ -182,12 +182,40 @@ function updatePbHighlight() {
 loadPB();
 
 // ── Anti-cheat ─────────────────────────────────────────────────────────────
-async function banSelf() {
+async function banSelf(reason) {
+  if (cheaterBlocked) return;
+  cheaterBlocked = true;
+  clearInterval(timer);
+  timer = null;
+  canvas.querySelector('p').textContent = '⛔ Cheater detected';
+  document.getElementById('save-status').textContent = '⛔ cheater';
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return;
-  await sb.from('blacklist').insert({ email: session.user.email }).maybeSingle();
+  // Use RPC so server-side SECURITY DEFINER bypasses RLS on blacklist
+  await sb.rpc('ban_cheater', { p_email: session.user.email, p_reason: reason || 'cps_cheat' });
   await sb.auth.signOut();
   window.location.href = '/auth/index.html?banned=1';
+}
+
+function realtimeCheatCheck() {
+  const n = clickTimestamps.length;
+  if (n < 4) return;
+
+  // 1. Sustained impossible speed over last 4 clicks (< 10ms avg = > 100 CPS)
+  const recentWindow = clickTimestamps[n - 1] - clickTimestamps[n - 4];
+  if (recentWindow < 30) { banSelf('impossible_interval'); return; }
+
+  // 2. Running CPS exceeds world record with enough samples
+  if (n >= 15) {
+    const elapsed = (clickTimestamps[n - 1] - clickTimestamps[0]) / 1000;
+    if (elapsed > 0 && (n - 1) / elapsed > 16) { banSelf('impossible_cps_realtime'); return; }
+  }
+
+  // 3. Burst check: 8 clicks in under 150 ms
+  if (n >= 8) {
+    const burstWindow = clickTimestamps[n - 1] - clickTimestamps[n - 8];
+    if (burstWindow < 150) { banSelf('impossible_burst'); return; }
+  }
 }
 
 // ── Duration buttons ───────────────────────────────────────────────────────
@@ -231,9 +259,8 @@ async function saveCpsScore(cpsValue, duration) {
   const cheatReason = analyzeClickPattern(clickTimestamps);
   if (cheatReason) {
     console.warn('Cheat detected (client):', cheatReason);
-    cheaterBlocked = true;
     status.textContent = '⛔ cheater'; status.className = '';
-    banSelf();
+    banSelf(cheatReason);
     return;
   }
 
@@ -251,7 +278,7 @@ async function saveCpsScore(cpsValue, duration) {
     p_intervals: intervals
   });
   if (error) { console.error('save error:', error); status.textContent = '⬤ error'; status.className = ''; return; }
-  if (saved === false) { cheaterBlocked = true; alert('STTTOPPP CHEATTTING'); status.textContent = '⛔ cheater'; status.className = ''; banSelf(); return; }
+  if (saved === false) { alert('STTTOPPP CHEATTTING'); status.textContent = '⛔ cheater'; status.className = ''; banSelf('server_detected'); return; }
   status.textContent = '⬤ saved';
   status.className = 'saved';
   loadPB(); // Refresh PB after save
@@ -298,7 +325,6 @@ canvas.addEventListener("click", (e) => {
     if (cheaterBlocked) return;
     if (timer === null) {
         startTime = Date.now();
-        clickTimestamps.push(startTime); // record first click
         canvas.querySelector("p").textContent = "";
         graphCanvas.classList.add('active');
 
@@ -333,5 +359,6 @@ canvas.addEventListener("click", (e) => {
         clickCount++;
         clicks.textContent = "Clicks: " + clickCount;
         clickTimestamps.push(Date.now());
+        realtimeCheatCheck();
     }
 });

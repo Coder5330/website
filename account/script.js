@@ -86,8 +86,8 @@ async function loadProfile(user, userProfile) {
   }
   if (m.cps) {
     const rows = [1,2,5,10,30,60,100]
-      .filter(d => m.cps['d'+d] != null)
-      .map(d => `<div class="score-row"><span class="score-sub">${d}s</span><span class="score-val-sm">${m.cps['d'+d]} CPS</span></div>`)
+      .filter(d => m.cps['s'+d] != null)
+      .map(d => `<div class="score-row"><span class="score-sub">${d}s</span><span class="score-val-sm">${m.cps['s'+d]} CPS</span></div>`)
       .join('');
     if (rows) cards.push(`<div class="score-card"><div class="score-label">CPS Test</div>${rows}</div>`);
   }
@@ -121,7 +121,8 @@ function loadSettings(user, userProfile) {
     <div class="settings-divider"></div>
     <div class="settings-section">
       <div class="section-title">Password</div>
-      <input id="s-pw" type="password" placeholder="New password (min 6 characters)">
+      <input id="s-pw-curr" type="password" placeholder="Current password">
+      <input id="s-pw" type="password" placeholder="New password (min 6 characters)" style="margin-top:8px">
       <div class="field-row">
         <button id="s-pw-btn" class="btn-primary">Change password</button>
         <span id="s-pw-st" class="field-status"></span>
@@ -144,13 +145,19 @@ function loadSettings(user, userProfile) {
   };
 
   document.getElementById('s-pw-btn').onclick = async () => {
+    const currPw = document.getElementById('s-pw-curr').value;
     const pw = document.getElementById('s-pw').value;
     const st = document.getElementById('s-pw-st');
-    if (pw.length < 6) { st.textContent = 'Too short'; st.className = 'field-status'; return; }
-    st.textContent = 'Saving…'; st.className = 'field-status';
+    if (!currPw) { st.textContent = 'Enter current password'; st.className = 'field-status'; return; }
+    if (pw.length < 6) { st.textContent = 'New password too short'; st.className = 'field-status'; return; }
+    st.textContent = 'Verifying…'; st.className = 'field-status';
+    const { error: authErr } = await sb.auth.signInWithPassword({ email: user.email, password: currPw });
+    if (authErr) { st.textContent = 'Current password incorrect'; st.className = 'field-status'; return; }
+    st.textContent = 'Saving…';
     const { error } = await sb.auth.updateUser({ password: pw });
     if (error) { st.textContent = error.message; return; }
     st.textContent = 'Changed!'; st.className = 'field-status ok';
+    document.getElementById('s-pw-curr').value = '';
     document.getElementById('s-pw').value = '';
   };
 }
@@ -179,7 +186,7 @@ function loadDelete(user, userProfile) {
     await sb.from('scores').delete().eq('player_id', user.id);
     const { error } = await sb.rpc('delete_own_account');
     if (error) { st.textContent = error.message; return; }
-    await sb.auth.signOut();
+    await signOutClean();
     window.location.href = '/auth/index.html';
   };
 }

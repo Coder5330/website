@@ -1,5 +1,30 @@
 // menu.js — include on every page AFTER supabase.js and auth-guard.js
 
+// ── Rickroll interceptor ──────────────────────────────────────────────────────
+(async () => {
+  // Never rickroll the admin/owner panels themselves (so the toggle is reachable)
+  const path = window.location.pathname;
+  if (path.startsWith('/owner/') || path.startsWith('/admin/')) return;
+  try {
+    const { data: settings } = await sb.from('site_settings').select('key, value').in('key', ['rickroll_enabled', 'rickroll_url']);
+    const map = {};
+    (settings || []).forEach(r => { map[r.key] = r.value; });
+    if (map['rickroll_enabled'] !== 'true') return;
+    const rickrollUrl = map['rickroll_url'] || 'https://bit.ly/3P8xEX4';
+    document.addEventListener('click', e => {
+      const a = e.target.closest('a[href]');
+      if (!a) return;
+      const href = a.getAttribute('href') || '';
+      if (href.startsWith('#') || href === '') return;
+      // Always allow navigation to admin/owner panels so the toggle can be reached
+      if (href.includes('/owner/') || href.includes('/admin/')) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      window.location.href = rickrollUrl;
+    }, true);
+  } catch (_) { /* silently ignore if supabase not ready */ }
+})();
+
 function _esc(s) { return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
 const GAMES = [
