@@ -163,7 +163,12 @@
         body: JSON.stringify({ level: id, flag }),
       });
       const d = await r.json();
-      if (d.correct) {
+      if (d.correct && d.recorded === false) {
+        // Right flag, but the database write failed — say so plainly rather
+        // than showing "correct" and then losing the solve on next load.
+        msg.className = 'chal-msg bad';
+        msg.textContent = 'flag correct, but saving progress failed — tell Joshua: ' + (d.error || 'unknown error');
+      } else if (d.correct) {
         msg.className = 'chal-msg ok'; msg.textContent = 'correct';
         const p = await fetch('/api/ctf/progress', { headers: { Authorization: 'Bearer ' + token } });
         if (p.ok) render((await p.json()).solved);
