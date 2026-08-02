@@ -25,6 +25,12 @@
     .chal-msg { font-size: 11px; margin-top: 6px; min-height: 14px; }
     .chal-msg.ok { color: #22c55e; }
     .chal-msg.bad { color: #ef4444; }
+    .hint-toggle { font-size: 11px; color: #64748b; background: none; border: none; cursor: pointer;
+      padding: 0; margin-top: 8px; text-decoration: underline; text-underline-offset: 2px; }
+    .hint-toggle:hover { color: #94a3b8; }
+    .hint-body { display: none; font-size: 12px; color: #cbd5e1; line-height: 1.6; margin-top: 8px;
+      padding: 10px 12px; background: #0a142a; border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; }
+    .hint-body.open { display: block; }
   </style>
 </head>
 <body>
@@ -56,25 +62,35 @@
   <script>
     const CHALLENGES = [
       { cat: 'web', id: 'web1', name: 'Restricted area',
-        desc: 'A signed token says you are a guest. The signature really is checked — but the token gets a say in how.' },
+        desc: 'A signed token says you are a guest. The signature really is checked — but the token gets a say in how.',
+        hint: 'GET ?issue=1 for a token, decode it (base64url) to see the JSON. JWTs have a header, payload and signature separated by dots. The header names an algorithm — one of the valid values means "skip verification". Rebuild the token with that header and role:"admin" in the payload, with an empty signature segment.' },
       { cat: 'web', id: 'web2', name: 'Notes app',
-        desc: 'You are logged in as user 3 and can read your own notes. The server is less careful than you are.' },
+        desc: 'You are logged in as user 3 and can read your own notes. The server is less careful than you are.',
+        hint: 'GET with no &id shows your own note ids (1-4). Nothing stops you requesting an id you were never given. Try ids that sound like they belong to someone important — round numbers, admin-sounding, etc.' },
       { cat: 'crypto', id: 'crypto1', name: 'Repeating patterns',
-        desc: 'Ciphertext produced by XOR against a short repeating key. You already know how the plaintext starts.' },
+        desc: 'Ciphertext produced by XOR against a short repeating key. You already know how the plaintext starts.',
+        hint: 'Every flag on this site starts "flag{crypto1_" (13 known bytes). XOR the first 13 ciphertext bytes against those 13 known plaintext bytes — the result is the key, and it repeats. Once you see the repeat, XOR the whole ciphertext against the repeating key to get the full flag.' },
       { cat: 'crypto', id: 'crypto2', name: 'Signed and sealed',
-        desc: 'The MAC is sha256(secret || message). You cannot read the secret, but you may not need to.' },
+        desc: 'The MAC is sha256(secret || message). You cannot read the secret, but you may not need to.',
+        hint: 'sha256(secret+message) is forgeable without the secret: look up "SHA-256 length extension attack" and a tool like hashpump. You are given the secret\'s length, the message, and its MAC — feed those in along with your own suffix (containing role=admin) and the tool gives you a new message + valid MAC to submit.' },
       { cat: 'forensics', id: 'forens1', name: 'Screenshot',
-        desc: 'An ordinary looking PNG. Image viewers stop reading before the file does.' },
+        desc: 'An ordinary looking PNG. Image viewers stop reading before the file does.',
+        hint: 'A PNG file ends at its IEND chunk. Download the file and run `strings capture.png` or open it in a hex editor — anything after IEND is invisible to an image viewer but still sitting in the file.' },
       { cat: 'forensics', id: 'forens2', name: 'Evidence archive',
-        desc: 'A zip from a seized device. The listing says one file. The bytes disagree.' },
+        desc: 'A zip from a seized device. The listing says one file. The bytes disagree.',
+        hint: '`unzip -l` reads the central directory at the end of the zip, which is just an index — it is not the only thing in the file. Search the raw bytes for the local file header signature PK\\x03\\x04 (hex 50 4b 03 04); it appears once for every entry, indexed or not. `binwalk` or a hex editor both find it fast.' },
       { cat: 'reversing', id: 'rev1', name: 'Keygen me',
-        desc: 'A script with an unlock() that wants a password. The transform it applies runs both ways.' },
+        desc: 'A script with an unlock() that wants a password. The transform it applies runs both ways.',
+        hint: 'Read _t(p): each char becomes ((code*7)^0x2a)+i and must match a fixed array. That is invertible per character — undo the +i, undo the XOR, undo the *7, and you have the password one letter at a time. Feed it into unlock() to get the flag.' },
       { cat: 'reversing', id: 'rev2', name: 'Little machine',
-        desc: 'A tiny virtual machine and a program written for it. Work out the instruction set, then the input.' },
+        desc: 'A tiny virtual machine and a program written for it. Work out the instruction set, then the input.',
+        hint: 'The comment lists the six opcodes. Walk PROG in groups: LOAD an input byte, XOR/ADD it against constants, then EQ against a target — that is one check per input character. Solve each group for the input byte that makes EQ true, in order.' },
       { cat: 'pwn', id: 'pwn1', name: 'Gift shop',
-        desc: 'You have 100 credits and the thing you want costs 9999. The checkout forgot one sanity check.' },
+        desc: 'You have 100 credits and the thing you want costs 9999. The checkout forgot one sanity check.',
+        hint: 'total = price * qty, and nothing rejects a negative qty. Buying a negative quantity of something cheap subtracts from your total instead of adding — put the item you actually want in the same cart as a large negative-quantity line and the total comes out affordable.' },
       { cat: 'pwn', id: 'pwn2', name: 'Preferences',
-        desc: 'Your settings get merged into the session object. Merges can reach further than intended.' },
+        desc: 'Your settings get merged into the session object. Merges can reach further than intended.',
+        hint: 'The merge function walks every key in your settings object with no denylist. In JS, an object literal can contain the key "__proto__" — merging into that key writes onto Object.prototype itself, which every plain object inherits from. Send settings containing __proto__: { isAdmin: true }.' },
     ];
 
     let PID = null;
@@ -114,6 +130,8 @@
             </div>
             <div class="chal-desc">${c.desc}</div>
             <a class="endpoint" href="/api/ctf/${c.id}?pid=${PID}" target="_blank">/api/ctf/${c.id}?pid=${PID}</a>
+            <button class="hint-toggle" onclick="toggleHint('${c.id}')">show hint</button>
+            <div class="hint-body" id="hint-${c.id}">${c.hint}</div>
             <div class="chal-row">
               <input id="in-${c.id}" placeholder="flag{…}" autocomplete="off">
               <button onclick="submitFlag('${c.id}')">submit</button>
@@ -125,6 +143,13 @@
       const n = Object.keys(solved).length;
       document.getElementById('progress-text').textContent = `${n} / ${CHALLENGES.length} solved`;
       document.getElementById('progress-fill').style.width = (n / CHALLENGES.length * 100) + '%';
+    }
+
+    function toggleHint(id) {
+      const el = document.getElementById('hint-' + id);
+      const btn = el.previousElementSibling;
+      el.classList.toggle('open');
+      btn.textContent = el.classList.contains('open') ? 'hide hint' : 'show hint';
     }
 
     async function submitFlag(id) {
