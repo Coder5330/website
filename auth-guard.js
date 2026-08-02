@@ -33,6 +33,16 @@ async function signOutClean() {
     return;
   }
 
+  // getSession only reads local storage, so an expired or revoked token still
+  // looks like a session: the page loads, then every API call comes back 401.
+  // getUser checks it against Supabase.
+  const { error: sessionErr } = await sb.auth.getUser();
+  if (sessionErr) {
+    await sb.auth.signOut();
+    window.location.href = '/auth/index.html';
+    return;
+  }
+
   // Block unconfirmed accounts from accessing any protected page
   if (!session.user.email_confirmed_at) {
     await sb.auth.signOut();
