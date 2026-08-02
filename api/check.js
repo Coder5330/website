@@ -5,10 +5,12 @@ const sb = createClient(
   process.env.SUPABASE_SERVICE_KEY // use service key server-side
 );
 
+// Flags come from env vars: this repo is public, so anything hardcoded here is
+// readable on GitHub — and stays readable in git history forever.
 const FLAGS = {
-  tutorial: 'flag{h0w_d4r3_y0u_s01v3_1t}',
-  level1:   'flag{jwt_c00k13_n3t}',
-  level2:   'flag{h3ad3r_f0und}'
+  tutorial: process.env.CTF_FLAG_TUTORIAL,
+  level1:   process.env.CTF_FLAG_LEVEL1,
+  level2:   process.env.CTF_FLAG_LEVEL2
 };
 
 export default async function handler(req, res) {
