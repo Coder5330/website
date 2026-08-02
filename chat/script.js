@@ -317,7 +317,9 @@ async function loadPrivateConvs() {
   el.innerHTML = convs.map(c => {
     const name = c.conv_name || c.other_display_name || c.other_email || '?';
     const initials = c.conv_name ? c.conv_name.slice(0,2).toUpperCase() : _initials(c.other_display_name || c.other_email);
-    const preview = c.last_message ? _esc(c.last_message.slice(0, 40)) : 'No messages yet';
+    // Censor before truncating, so masking can't be cut off mid-word
+    const lastMsg = c.last_message && isCensorEnabled(me) ? censorText(c.last_message) : c.last_message;
+    const preview = lastMsg ? _esc(lastMsg.slice(0, 40)) : 'No messages yet';
     const color = c.conv_name ? _avatarColor(c.conversation_id) : _avatarColor(c.other_user_id || c.conversation_id);
     const active = activeConvId === c.conversation_id ? ' active' : '';
     const unread = c.last_message_at && c.sender_id !== me.id &&
