@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Nimbus Internal Portal</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #f4f5f7; color: #1f2430; min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    header {
+      background: #1f2937; color: #fff; padding: 14px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    header .brand { font-weight: 700; letter-spacing: 0.5px; }
+    header .brand span { color: #38bdf8; }
+    header .session { font-size: 12px; color: #9ca3af; }
+    main { max-width: 640px; margin: 60px auto; padding: 0 20px; }
+    .panel {
+      background: #fff; border: 1px solid #e5e7eb; border-radius: 10px;
+      padding: 32px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .panel h1 { font-size: 20px; margin-bottom: 6px; }
+    .panel .sub { font-size: 13px; color: #6b7280; margin-bottom: 24px; }
+    .status {
+      border-radius: 8px; padding: 14px 16px; font-size: 13px; margin-bottom: 18px;
+      border: 1px solid; display: none;
+    }
+    .status.show { display: block; }
+    .status.denied { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .status.granted { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+    .flag-box {
+      margin-top: 10px; font-family: 'JetBrains Mono', monospace; font-size: 13px;
+      background: #0f172a; color: #4ade80; padding: 10px 12px; border-radius: 6px;
+      word-break: break-all;
+    }
+    .row { display: flex; gap: 10px; margin-top: 4px; }
+    button {
+      background: #1f2937; color: #fff; border: none; border-radius: 6px;
+      padding: 9px 16px; font-size: 13px; cursor: pointer;
+    }
+    button:hover { background: #111827; }
+    button.ghost { background: transparent; color: #1f2937; border: 1px solid #d1d5db; }
+    button.ghost:hover { background: #f3f4f6; }
+    .footnote { margin-top: 22px; font-size: 11px; color: #9ca3af; line-height: 1.6; }
+    .back { display: inline-block; margin-top: 18px; font-size: 12px; color: #6b7280; text-decoration: none; }
+    .back:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">nimbus<span>.</span>internal</div>
+    <div class="session" id="session-label">not signed in</div>
+  </header>
+
+  <main>
+    <div class="panel">
+      <h1>Restricted area</h1>
+      <div class="sub">This page is for staff with elevated access only.</div>
+
+      <div class="status" id="status"></div>
+
+      <div class="row">
+        <button onclick="signInGuest()">Sign in as guest</button>
+        <button class="ghost" onclick="checkAccess()">Check access</button>
+      </div>
+
+      <div class="footnote">
+        Session token is kept in this browser's local storage under <code>nimbus_session</code>.
+      </div>
+    </div>
+    <a class="back" href="../index.html">&larr; back to challenges</a>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const PID = params.get('pid');
+    if (!PID) document.getElementById('status').outerHTML =
+      '<div class="status show denied">No player id in the URL — open this page from the CTF page.</div>';
+
+    function setStatus(cls, html) {
+      const el = document.getElementById('status');
+      el.className = 'status show ' + cls;
+      el.innerHTML = html;
+    }
+
+    async function signInGuest() {
+      const r = await fetch(`/api/ctf/web1?pid=${PID}&issue=1`);
+      const d = await r.json();
+      localStorage.setItem('nimbus_session', d.token);
+      document.getElementById('session-label').textContent = 'signed in — guest';
+      checkAccess();
+    }
+
+    async function checkAccess() {
+      const token = localStorage.getItem('nimbus_session');
+      if (!token) { setStatus('denied', 'Not signed in yet.'); return; }
+      const r = await fetch(`/api/ctf/web1?pid=${PID}`, { headers: { Authorization: 'Bearer ' + token } });
+      const d = await r.json();
+      if (r.ok && d.flag) {
+        setStatus('granted', 'Access granted.<div class="flag-box">' + d.flag + '</div>');
+      } else {
+        setStatus('denied', 'Access denied' + (d.role ? ` — role: ${d.role}` : '') + '.');
+      }
+    }
+  </script>
+</body>
+</html>

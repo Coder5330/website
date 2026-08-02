@@ -129,7 +129,9 @@
               <span class="chal-tick">${solved[c.id] ? 'solved' : ''}</span>
             </div>
             <div class="chal-desc">${c.desc}</div>
-            <a class="endpoint" href="/api/ctf/${c.id}?pid=${PID}" target="_blank">/api/ctf/${c.id}?pid=${PID}</a>
+            ${c.cat === 'web'
+              ? `<a class="endpoint" href="/ctf/${c.id}/?pid=${PID}" target="_blank">open target site &rarr;</a>`
+              : `<a class="endpoint" href="/api/ctf/${c.id}?pid=${PID}" target="_blank">/api/ctf/${c.id}?pid=${PID}</a>`}
             <button class="hint-toggle" onclick="toggleHint('${c.id}')">show hint</button>
             <div class="hint-body" id="hint-${c.id}">${c.hint}</div>
             <div class="chal-row">
