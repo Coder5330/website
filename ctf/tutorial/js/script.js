@@ -1,1 +1,0 @@
-document.cookie = "token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6ImFkbWluIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMiwiZmxhZyI6IlpteGhaM3RvTUhkZlpEUnlNMTk1TUhWZmN6QXhkak5mTVhSOSJ9.WDeFbI_hPlQyys1gqsoW1QlhzTckzzkwuviuyu5rAGY; path=/ctf/tutorial/";

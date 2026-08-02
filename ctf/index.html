@@ -5,6 +5,27 @@
   <link rel="stylesheet" href="../style.css">
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    .pid-box { margin: 0 auto 24px; max-width: 640px; font-size: 12px; color: #64748b; text-align: center; }
+    .pid-box code { color: #00f5ff; }
+    .cat { max-width: 640px; margin: 0 auto; padding: 0 16px 60px; }
+    .cat-title { font-size: 10px; letter-spacing: 3px; color: #475569; text-transform: uppercase; margin: 26px 0 10px; }
+    .chal { background: #131f35; border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
+    .chal.solved { border-color: rgba(34,197,94,0.4); }
+    .chal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .chal-name { font-size: 13px; color: #f1f5f9; font-weight: 600; }
+    .chal-tick { font-size: 11px; color: #22c55e; }
+    .chal-desc { font-size: 12px; color: #94a3b8; line-height: 1.6; margin: 6px 0 10px; }
+    .chal a.endpoint { font-size: 11px; color: #00f5ff; text-decoration: none; word-break: break-all; }
+    .chal-row { display: flex; gap: 8px; margin-top: 10px; }
+    .chal-row input { flex: 1; background: #0a142a; border: 1px solid rgba(255,255,255,0.1); border-radius: 8px;
+      padding: 8px 10px; color: #e2e8f0; font-family: 'JetBrains Mono', monospace; font-size: 12px; outline: none; }
+    .chal-row button { background: rgba(0,245,255,0.1); border: 1px solid rgba(0,245,255,0.3); border-radius: 8px;
+      color: #00f5ff; font-family: 'JetBrains Mono', monospace; font-size: 12px; padding: 0 14px; cursor: pointer; }
+    .chal-msg { font-size: 11px; margin-top: 6px; min-height: 14px; }
+    .chal-msg.ok { color: #22c55e; }
+    .chal-msg.bad { color: #ef4444; }
+  </style>
 </head>
 <body>
   <ul class="menu">
@@ -14,162 +35,115 @@
   <div class="header">
     <div class="eyebrow">CAPTURE THE FLAG</div>
     <h1>CTF challenges</h1>
-    <p>find the flags hidden in each challenge and submit them below</p>
+    <p>every flag is unique to you — copying a classmate's won't validate</p>
   </div>
 
   <div class="progress-wrap">
     <div class="progress-label">
       <span>progress</span>
-      <span id="progress-text">0 / 3 solved</span>
+      <span id="progress-text">0 / 10 solved</span>
     </div>
     <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
   </div>
 
-  <div class="stats">
-    <div class="stat"><div class="stat-val" id="solved-count">0</div><div class="stat-label">SOLVED</div></div>
-    <div class="stat"><div class="stat-val">3</div><div class="stat-label">TOTAL</div></div>
-    <div class="stat"><div class="stat-val" id="pts-count">0</div><div class="stat-label">POINTS</div></div>
-  </div>
+  <div class="pid-box">your player id: <code id="pid">…</code></div>
 
-  <div class="levels">
-
-    <div class="card" id="card-tutorial">
-      <div class="card-top">
-        <span class="card-num">01</span>
-        <span class="badge easy" id="badge-tutorial">easy</span>
-      </div>
-      <div class="card-title">Tutorial</div>
-      <div class="card-desc">Learn the basics. Inspect the page, decode some ciphers, find what's hidden in plain sight.</div>
-      <div class="tags">
-        <span class="tag">source code</span>
-        <span class="tag">base64</span>
-        <span class="tag">caesar</span>
-        <span class="tag">jwt</span>
-      </div>
-      <div class="divider"></div>
-      <button class="open-btn" onclick="window.open('tutorial/index.html','_blank')">→ open challenge</button>
-      <div id="bottom-tutorial">
-        <div class="flag-row">
-          <input type="text" placeholder="flag{...}" id="input-tutorial">
-          <button onclick="submit('tutorial')">submit</button>
-        </div>
-        <div class="msg" id="msg-tutorial"></div>
-      </div>
-    </div>
-
-    <div class="card" id="card-level1">
-      <div class="card-top">
-        <span class="card-num">02</span>
-        <span class="badge medium" id="badge-level1">medium</span>
-      </div>
-      <div class="card-title">Level 1 — restricted area</div>
-      <div class="card-desc">Access denied. Or is it? Dig into your credentials and watch the network carefully.</div>
-      <div class="tags">
-        <span class="tag">cookies</span>
-        <span class="tag">jwt</span>
-        <span class="tag">network tab</span>
-        <span class="tag">devtools</span>
-      </div>
-      <div class="divider"></div>
-      <button class="open-btn" onclick="window.open('level1/index.html','_blank')">→ open challenge</button>
-      <div id="bottom-level1">
-        <div class="flag-row">
-          <input type="text" placeholder="flag{...}" id="input-level1">
-          <button onclick="submit('level1')">submit</button>
-        </div>
-        <div class="msg" id="msg-level1"></div>
-      </div>
-    </div>
-
-    <div class="card" id="card-level2">
-      <div class="card-top">
-        <span class="card-num">03</span>
-        <span class="badge hard" id="badge-level2">hard</span>
-      </div>
-      <div class="card-title">Level 2 — diagnostics</div>
-      <div class="card-desc">Everything looks fine. But is it really? Look closer at what the server is telling you.</div>
-      <div class="tags">
-        <span class="tag">http headers</span>
-        <span class="tag">network tab</span>
-        <span class="tag">obfuscated js</span>
-      </div>
-      <div class="divider"></div>
-      <button class="open-btn" onclick="window.open('level2/index.html','_blank')">→ open challenge</button>
-      <div id="bottom-level2">
-        <div class="flag-row">
-          <input type="text" placeholder="flag{...}" id="input-level2">
-          <button onclick="submit('level2')">submit</button>
-        </div>
-        <div class="msg" id="msg-level2"></div>
-      </div>
-    </div>
-
-  </div>
+  <div class="cat" id="list"></div>
 
   <script src="../supabase.js"></script>
   <script src="../auth-guard.js"></script>
   <script src="../menu.js"></script>
   <script>
-    const POINTS = { tutorial: 100, level1: 200, level2: 300 };
-    const LEVEL_NUM = { tutorial: 0, level1: 1, level2: 2 };
-    const LEVEL_ID  = { 0: 'tutorial', 1: 'level1', 2: 'level2' };
-    const TOTAL = 3;
-    let solved = {};
+    const CHALLENGES = [
+      { cat: 'web', id: 'web1', name: 'Restricted area',
+        desc: 'A signed token says you are a guest. The signature really is checked — but the token gets a say in how.' },
+      { cat: 'web', id: 'web2', name: 'Notes app',
+        desc: 'You are logged in as user 3 and can read your own notes. The server is less careful than you are.' },
+      { cat: 'crypto', id: 'crypto1', name: 'Repeating patterns',
+        desc: 'Ciphertext produced by XOR against a short repeating key. You already know how the plaintext starts.' },
+      { cat: 'crypto', id: 'crypto2', name: 'Signed and sealed',
+        desc: 'The MAC is sha256(secret || message). You cannot read the secret, but you may not need to.' },
+      { cat: 'forensics', id: 'forens1', name: 'Screenshot',
+        desc: 'An ordinary looking PNG. Image viewers stop reading before the file does.' },
+      { cat: 'forensics', id: 'forens2', name: 'Evidence archive',
+        desc: 'A zip from a seized device. The listing says one file. The bytes disagree.' },
+      { cat: 'reversing', id: 'rev1', name: 'Keygen me',
+        desc: 'A script with an unlock() that wants a password. The transform it applies runs both ways.' },
+      { cat: 'reversing', id: 'rev2', name: 'Little machine',
+        desc: 'A tiny virtual machine and a program written for it. Work out the instruction set, then the input.' },
+      { cat: 'pwn', id: 'pwn1', name: 'Gift shop',
+        desc: 'You have 100 credits and the thing you want costs 9999. The checkout forgot one sanity check.' },
+      { cat: 'pwn', id: 'pwn2', name: 'Preferences',
+        desc: 'Your settings get merged into the session object. Merges can reach further than intended.' },
+    ];
 
-    function updateStats() {
-      const s = Object.keys(solved).length;
-      const pts = Object.keys(solved).reduce((a, k) => a + (POINTS[k] || 0), 0);
-      document.getElementById('solved-count').textContent = s;
-      document.getElementById('pts-count').textContent = pts;
-      document.getElementById('progress-text').textContent = s + ' / ' + TOTAL + ' solved';
-      document.getElementById('progress-fill').style.width = Math.round((s / TOTAL) * 100) + '%';
-    }
+    let PID = null;
+    let token = null;
 
-    function markSolved(id) {
-      document.getElementById('card-' + id).classList.add('solved');
-      document.getElementById('badge-' + id).className = 'badge solved-badge';
-      document.getElementById('badge-' + id).textContent = 'solved';
-      document.getElementById('bottom-' + id).innerHTML =
-        '<div class="solved-state"><div class="solved-dot"></div><span class="solved-text">flag captured</span><span class="solved-pts">+' + POINTS[id] + ' pts</span></div>';
-    }
-
-    async function loadProgress() {
+    async function init() {
       const { data: { session } } = await sb.auth.getSession();
       if (!session) return;
-      const { data } = await sb.from('ctf_progress').select('level').eq('player_id', session.user.id);
-      solved = {};
-      (data || []).forEach(r => { const id = LEVEL_ID[r.level]; if (id) solved[id] = true; });
-      Object.keys(solved).forEach(id => markSolved(id));
-      updateStats();
+      token = session.access_token;
+
+      const r = await fetch('/api/ctf/whoami', { headers: { Authorization: 'Bearer ' + token } });
+      if (!r.ok) {
+        document.getElementById('pid').textContent = 'unavailable — is CTF_SECRET set?';
+        return;
+      }
+      PID = (await r.json()).pid;
+      document.getElementById('pid').textContent = PID;
+
+      const p = await fetch('/api/ctf/progress', { headers: { Authorization: 'Bearer ' + token } });
+      render(p.ok ? (await p.json()).solved : {});
     }
 
-    async function submit(id) {
-      const val = document.getElementById('input-' + id).value.trim();
+    function render(solved) {
+      const list = document.getElementById('list');
+      const cats = [...new Set(CHALLENGES.map(c => c.cat))];
+      list.innerHTML = cats.map(cat => `
+        <div class="cat-title">${cat}</div>
+        ${CHALLENGES.filter(c => c.cat === cat).map(c => `
+          <div class="chal${solved[c.id] ? ' solved' : ''}" id="c-${c.id}">
+            <div class="chal-head">
+              <span class="chal-name">${c.name}</span>
+              <span class="chal-tick">${solved[c.id] ? 'solved' : ''}</span>
+            </div>
+            <div class="chal-desc">${c.desc}</div>
+            <a class="endpoint" href="/api/ctf/${c.id}?pid=${PID}" target="_blank">/api/ctf/${c.id}?pid=${PID}</a>
+            <div class="chal-row">
+              <input id="in-${c.id}" placeholder="flag{…}" autocomplete="off">
+              <button onclick="submitFlag('${c.id}')">submit</button>
+            </div>
+            <div class="chal-msg" id="msg-${c.id}"></div>
+          </div>`).join('')}
+      `).join('');
+
+      const n = Object.keys(solved).length;
+      document.getElementById('progress-text').textContent = `${n} / ${CHALLENGES.length} solved`;
+      document.getElementById('progress-fill').style.width = (n / CHALLENGES.length * 100) + '%';
+    }
+
+    async function submitFlag(id) {
       const msg = document.getElementById('msg-' + id);
-      if (!val) return;
-      msg.className = 'msg';
-      msg.textContent = 'checking...';
-      try {
-        const { data: { session } } = await sb.auth.getSession();
-        const { data, error } = await sb.rpc('check_ctf_flag', { p_level: LEVEL_NUM[id], p_flag: val, p_user_id: session.user.id });
-        if (error) throw error;
-        if (data) {
-          solved[id] = true;
-          markSolved(id);
-          updateStats();
-          msg.className = 'msg ok';
-          msg.textContent = '✓ correct!';
-        } else {
-          msg.className = 'msg err';
-          msg.textContent = '✗ incorrect flag';
-        }
-      } catch (e) {
-        msg.className = 'msg err';
-        msg.textContent = 'error: ' + (e.message || 'unknown');
+      const flag = document.getElementById('in-' + id).value.trim();
+      if (!flag) return;
+      msg.className = 'chal-msg'; msg.textContent = 'checking…';
+      const r = await fetch('/api/ctf/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ level: id, flag }),
+      });
+      const d = await r.json();
+      if (d.correct) {
+        msg.className = 'chal-msg ok'; msg.textContent = 'correct';
+        const p = await fetch('/api/ctf/progress', { headers: { Authorization: 'Bearer ' + token } });
+        if (p.ok) render((await p.json()).solved);
+      } else {
+        msg.className = 'chal-msg bad'; msg.textContent = d.error || 'not the flag';
       }
     }
 
-    loadProgress();
+    init();
   </script>
 </body>
 </html>
