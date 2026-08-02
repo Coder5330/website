@@ -62,11 +62,22 @@ async function signOutClean() {
   setInterval(_ping, 30_000);
 
   // Verify session token matches — kick if someone else logged in
-  const { data: userData } = await sb.from('users').select('session_token').eq('id', uid).single();
+  const { data: userData } = await sb.from('users').select('session_token, role').eq('id', uid).single();
   if (userData?.session_token && _mySessionId !== userData.session_token) {
     await sb.auth.signOut();
     window.location.href = '/auth/index.html?kicked=1';
     return;
+  }
+
+  // Refresh the signed cookie that lets staff through game-gate middleware
+  // during scheduled hours. Fire-and-forget: this shouldn't hold up page
+  // load, and a failure here just means the visitor gets treated as a
+  // regular student on games until the next successful refresh.
+  if (userData?.role === 'admin' || userData?.role === 'owner') {
+    fetch('/api/games-bypass', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + session.access_token },
+    }).catch(() => {});
   }
 
   // Realtime: instant kick if session token changes (new login on another device)
