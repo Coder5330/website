@@ -4,7 +4,7 @@
   <title>Login — Skill Hub</title>
   <link rel="stylesheet" href="../style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://js.hcaptcha.com/1/api.js" async defer></script>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   <style>
     body {
       justify-content: center;
@@ -150,12 +150,12 @@
     </div>
 
     <div id="captcha-wrap">
-      <div class="h-captcha"
-           data-sitekey="802a5752-98aa-4dc8-8a86-73fe75548642"
+      <div class="cf-turnstile"
+           data-sitekey="0x4AAAAAAEEHEXuNgrHJ_VjM"
            data-theme="dark"
            data-callback="onTurnstile"
            data-expired-callback="onTurnstileExpire"
-           data-error="onTurnstileExpire">
+           data-error-callback="onTurnstileExpire">
       </div>
     </div>
 
@@ -180,7 +180,7 @@
 
     function _resetCaptcha() {
       captchaToken = null;
-      if (window.hcaptcha) hcaptcha.reset();
+      if (window.turnstile) turnstile.reset();
     }
 
     // If already logged in, go to homepage
