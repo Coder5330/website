@@ -102,7 +102,7 @@ function appendMessage(msg) {
       <span class="msg-name">${_esc(msg.sender_name)}</span>
       <span class="msg-time">${time}</span>
     </div>
-    <div class="msg-text">${_esc(msg.content)}</div>`;
+    <div class="msg-text">${_esc(isCensorEnabled(_currentUser) ? censorText(msg.content) : msg.content)}</div>`;
 
   box.appendChild(el);
   box.scrollTop = box.scrollHeight;

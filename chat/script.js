@@ -498,7 +498,7 @@ function buildMsgEl(msg) {
           <span class="msg-sender">${_esc(msg.sender_name)}</span>${realNameTag}
           <span class="msg-time">${_time(msg.created_at)}</span>${editedTag}
         </div>
-        <div class="msg-bubble">${replyPreview}${_linkify(msg.content)}</div>
+        <div class="msg-bubble">${replyPreview}${_linkify(isCensorEnabled(me) ? censorText(msg.content) : msg.content)}</div>
         ${reactionsHtml}
       </div>`;
 

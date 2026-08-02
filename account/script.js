@@ -126,6 +126,17 @@ function loadSettings(user, userProfile) {
         <button id="s-pw-btn" class="btn-primary">Change password</button>
         <span id="s-pw-st" class="field-status"></span>
       </div>
+    </div>
+    <div class="settings-divider"></div>
+    <div class="settings-section">
+      <div class="section-title">Chat</div>
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-label">Censor messages</div>
+          <div class="toggle-sub">Mask profanity with * in chat</div>
+        </div>
+        <div id="s-censor-toggle" class="toggle-switch"></div>
+      </div>
     </div>`;
 
   document.getElementById('s-name-btn').onclick = async () => {
@@ -141,6 +152,15 @@ function loadSettings(user, userProfile) {
     profileLoaded = false;
     const avatar = document.querySelector('.menu-avatar');
     if (avatar) avatar.textContent = _initials(name);
+  };
+
+  const censorToggle = document.getElementById('s-censor-toggle');
+  let censorOn = user.user_metadata?.censor_enabled !== false;
+  censorToggle.classList.toggle('on', censorOn);
+  censorToggle.onclick = async () => {
+    censorOn = !censorOn;
+    censorToggle.classList.toggle('on', censorOn);
+    await sb.auth.updateUser({ data: { censor_enabled: censorOn } });
   };
 
   document.getElementById('s-pw-btn').onclick = async () => {
