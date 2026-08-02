@@ -108,7 +108,7 @@ function saveGameSync() {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'apikey': SUPABASE_ANON,
+      'apikey': SUPABASE_KEY,
       'Authorization': 'Bearer ' + cachedSession.access_token,
     },
     body: JSON.stringify({ p_clicks: clicks, p_purchases: purchases }),
