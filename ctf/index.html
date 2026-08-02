@@ -66,7 +66,7 @@
         hint: 'GET ?issue=1 for a token, decode it (base64url) to see the JSON. JWTs have a header, payload and signature separated by dots. The header names an algorithm — one of the valid values means "skip verification". Rebuild the token with that header and role:"admin" in the payload, with an empty signature segment.' },
       { cat: 'web', id: 'web2', name: 'Notes app',
         desc: 'You are logged in as user 3 and can read your own notes. The server is less careful than you are.',
-        hint: 'GET with no &id shows your own note ids (1-4). Nothing stops you requesting an id you were never given. Try ids that sound like they belong to someone important — round numbers, admin-sounding, etc.' },
+        hint: 'GET with no &id shows your own note ids (1-4). Read all of them, not just the titles — one of your own notes mentions an id that isn\'t yours. Nothing stops you requesting it anyway.' },
       { cat: 'crypto', id: 'crypto1', name: 'Repeating patterns',
         desc: 'Ciphertext produced by XOR against a short repeating key. You already know how the plaintext starts.',
         hint: 'Every flag on this site starts "flag{crypto1_" (13 known bytes). XOR the first 13 ciphertext bytes against those 13 known plaintext bytes — the result is the key, and it repeats. Once you see the repeat, XOR the whole ciphertext against the repeating key to get the full flag.' },
