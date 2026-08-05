@@ -86,8 +86,7 @@
         desc: 'A tiny virtual machine and a program written for it. Work out the instruction set, then the input.',
         hint: '`cat vm.js` for the opcodes, `cat program.json` for the program. Walk it in groups: LOAD an input byte, XOR/ADD it against constants, then EQ against a target — that is one check per input character. Solve each group for the byte that makes EQ true, in order, then `run <input>`.' },
       { cat: 'pwn', id: 'pwn1', name: 'Gift shop',
-        desc: 'You have 100 credits and the thing you want costs 9999. The checkout forgot one sanity check.',
-        hint: '`menu` shows prices, `buy <item> <qty>` stages a line, `checkout` submits the cart. total = price * qty for every line you stage — try qty values you would not expect a real checkout to accept.' },
+        desc: 'You have 100 credits and the thing you want costs 9999. The checkout forgot one sanity check.' },
       { cat: 'pwn', id: 'pwn2', name: 'Preferences',
         desc: 'Your settings get merged into the session object. Merges can reach further than intended.',
         hint: 'The merge function walks every key in your settings with no denylist. `set __proto__.isAdmin true` stages that, then `apply` sends it — merging into that key writes onto Object.prototype itself, which every plain object inherits from.' },
@@ -134,8 +133,9 @@
               : c.cat === 'reversing' || c.cat === 'pwn'
               ? `<a class="endpoint" href="/ctf/${c.id}/?pid=${PID}" target="_blank">open terminal &rarr;</a>`
               : `<a class="endpoint" href="/api/ctf/${c.id}?pid=${PID}" target="_blank">/api/ctf/${c.id}?pid=${PID}</a>`}
+            ${c.hint ? `
             <button class="hint-toggle" onclick="toggleHint('${c.id}')">show hint</button>
-            <div class="hint-body" id="hint-${c.id}">${c.hint}</div>
+            <div class="hint-body" id="hint-${c.id}">${c.hint}</div>` : ''}
             <div class="chal-row">
               <input id="in-${c.id}" placeholder="flag{…}" autocomplete="off">
               <button onclick="submitFlag('${c.id}')">submit</button>
