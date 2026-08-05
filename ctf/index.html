@@ -87,7 +87,7 @@
         hint: '`cat vm.js` for the opcodes, `cat program.json` for the program. Walk it in groups: LOAD an input byte, XOR/ADD it against constants, then EQ against a target — that is one check per input character. Solve each group for the byte that makes EQ true, in order, then `run <input>`.' },
       { cat: 'pwn', id: 'pwn1', name: 'Gift shop',
         desc: 'You have 100 credits and the thing you want costs 9999. The checkout forgot one sanity check.',
-        hint: '`menu` shows prices, `buy <item> <qty>` stages a line. total = price * qty, and nothing rejects a negative qty — buying a negative quantity of something cheap subtracts from your total. Stage the item you actually want alongside a large negative-quantity line, then `checkout`.' },
+        hint: '`menu` shows prices, `buy <item> <qty>` stages a line, `checkout` submits the cart. total = price * qty for every line you stage — try qty values you would not expect a real checkout to accept.' },
       { cat: 'pwn', id: 'pwn2', name: 'Preferences',
         desc: 'Your settings get merged into the session object. Merges can reach further than intended.',
         hint: 'The merge function walks every key in your settings with no denylist. `set __proto__.isAdmin true` stages that, then `apply` sends it — merging into that key writes onto Object.prototype itself, which every plain object inherits from.' },
