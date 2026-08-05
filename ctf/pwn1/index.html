@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>pwn1 — gift-shop</title>
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../terminal.css">
+</head>
+<body>
+  <ul class="menu"><li><a href="../index.html">Back to CTF</a></li></ul>
+
+  <div class="term-wrap">
+    <div class="term-titlebar">
+      <span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span>
+      <span>gift-shop</span>
+    </div>
+    <div class="terminal" id="term"></div>
+    <a class="back" href="../index.html">&larr; back to challenges</a>
+  </div>
+
+  <script src="../terminal-lib.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const PID = params.get('pid');
+    let cart = [];
+
+    mountTerminal(document.getElementById('term'), {
+      banner: `gift-shop — type 'help' to get started`,
+      onCommand: async cmd => {
+        const [word, ...rest] = cmd.split(/\s+/);
+
+        if (word === 'help') return [
+          'menu                show balance and prices',
+          'buy <item> <qty>    add a line to your cart (qty may be negative)',
+          'cart                show your pending cart',
+          'clear               empty your cart',
+          'checkout            submit the cart',
+        ];
+        if (word === 'menu') {
+          const d = await (await fetch(`/api/ctf/pwn1?pid=${PID}`)).json();
+          return [`balance: ${d.balance}`, 'prices:', ...Object.entries(d.prices).map(([k, v]) => `  ${k}: ${v}`)];
+        }
+        if (word === 'buy') {
+          const [item, qtyStr] = rest;
+          const qty = Number(qtyStr);
+          if (!item || !Number.isFinite(qty)) return 'usage: buy <item> <qty>';
+          cart.push({ item, qty });
+          return `added ${item} x${qty} to cart`;
+        }
+        if (word === 'cart') {
+          if (!cart.length) return '(empty)';
+          return cart.map(c => `${c.item} x${c.qty}`);
+        }
+        if (word === 'clear') { cart = []; return 'cart cleared'; }
+        if (word === 'checkout') {
+          if (!cart.length) return 'cart is empty';
+          const r = await fetch(`/api/ctf/pwn1?pid=${PID}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ cart }),
+          });
+          const d = await r.json();
+          cart = [];
+          if (d.flag) return [`total: ${d.total}`, `remaining: ${d.remaining}`, `flag: ${d.flag}`];
+          if (d.error) return `error: ${d.error}` + (d.total !== undefined ? ` (total ${d.total})` : '');
+          return [`total: ${d.total}`, `remaining: ${d.remaining}`, 'bought: ' + JSON.stringify(d.bought)];
+        }
+        return `command not found: ${word}`;
+      },
+    });
+  </script>
+</body>
+</html>

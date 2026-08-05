@@ -81,16 +81,16 @@
         hint: 'It downloads as .dd on purpose: rename to .zip if your tools insist, or just point them at the file directly — `unzip`, `file`, etc. read the format, not the extension. `unzip -l` shows the central directory, which is just an index and not the only thing in the file. Search the raw bytes for a second local file header signature PK\\x03\\x04 (hex 50 4b 03 04) after the first one — that entry is real, just unlisted. `strings`/`cat` on it show garbage: its method field says deflate, not stored, so you need its compressed size (in its own header) to pull out the right bytes, then run those through a raw inflate (zlib with no header, e.g. Python\'s zlib.decompress(data, -15)). binwalk or a hex editor make the header fields easier to read by hand.' },
       { cat: 'reversing', id: 'rev1', name: 'Keygen me',
         desc: 'A script with an unlock() that wants a password. The transform it applies runs both ways.',
-        hint: 'Read _t(p): each char becomes ((code*7)^0x2a)+i and must match a fixed array. That is invertible per character — undo the +i, undo the XOR, undo the *7, and you have the password one letter at a time. Feed it into unlock() to get the flag.' },
+        hint: '`cat chall.js` to read the source. Each char becomes ((code*7)^0x2a)+i and must match a fixed array — that is invertible per character. Undo the +i, undo the XOR, undo the *7, and you have the password one letter at a time. Then `run <password>` to get the flag.' },
       { cat: 'reversing', id: 'rev2', name: 'Little machine',
         desc: 'A tiny virtual machine and a program written for it. Work out the instruction set, then the input.',
-        hint: 'The comment lists the six opcodes. Walk PROG in groups: LOAD an input byte, XOR/ADD it against constants, then EQ against a target — that is one check per input character. Solve each group for the input byte that makes EQ true, in order.' },
+        hint: '`cat vm.js` for the opcodes, `cat program.json` for the program. Walk it in groups: LOAD an input byte, XOR/ADD it against constants, then EQ against a target — that is one check per input character. Solve each group for the byte that makes EQ true, in order, then `run <input>`.' },
       { cat: 'pwn', id: 'pwn1', name: 'Gift shop',
         desc: 'You have 100 credits and the thing you want costs 9999. The checkout forgot one sanity check.',
-        hint: 'total = price * qty, and nothing rejects a negative qty. Buying a negative quantity of something cheap subtracts from your total instead of adding — put the item you actually want in the same cart as a large negative-quantity line and the total comes out affordable.' },
+        hint: '`menu` shows prices, `buy <item> <qty>` stages a line. total = price * qty, and nothing rejects a negative qty — buying a negative quantity of something cheap subtracts from your total. Stage the item you actually want alongside a large negative-quantity line, then `checkout`.' },
       { cat: 'pwn', id: 'pwn2', name: 'Preferences',
         desc: 'Your settings get merged into the session object. Merges can reach further than intended.',
-        hint: 'The merge function walks every key in your settings object with no denylist. In JS, an object literal can contain the key "__proto__" — merging into that key writes onto Object.prototype itself, which every plain object inherits from. Send settings containing __proto__: { isAdmin: true }.' },
+        hint: 'The merge function walks every key in your settings with no denylist. `set __proto__.isAdmin true` stages that, then `apply` sends it — merging into that key writes onto Object.prototype itself, which every plain object inherits from.' },
     ];
 
     let PID = null;
@@ -131,6 +131,8 @@
             <div class="chal-desc">${c.desc}</div>
             ${c.cat === 'web'
               ? `<a class="endpoint" href="/ctf/${c.id}/?pid=${PID}" target="_blank">open target site &rarr;</a>`
+              : c.cat === 'reversing' || c.cat === 'pwn'
+              ? `<a class="endpoint" href="/ctf/${c.id}/?pid=${PID}" target="_blank">open terminal &rarr;</a>`
               : `<a class="endpoint" href="/api/ctf/${c.id}?pid=${PID}" target="_blank">/api/ctf/${c.id}?pid=${PID}</a>`}
             <button class="hint-toggle" onclick="toggleHint('${c.id}')">show hint</button>
             <div class="hint-body" id="hint-${c.id}">${c.hint}</div>

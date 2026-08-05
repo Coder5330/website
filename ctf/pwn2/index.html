@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>pwn2 — preferences</title>
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../terminal.css">
+</head>
+<body>
+  <ul class="menu"><li><a href="../index.html">Back to CTF</a></li></ul>
+
+  <div class="term-wrap">
+    <div class="term-titlebar">
+      <span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span>
+      <span>preferences</span>
+    </div>
+    <div class="terminal" id="term"></div>
+    <a class="back" href="../index.html">&larr; back to challenges</a>
+  </div>
+
+  <script src="../terminal-lib.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const PID = params.get('pid');
+    let settings = {};
+
+    // Plain assignment (obj[k]=v) or an object literal ({"__proto__":v}) never
+    // creates a real own property named __proto__ — JS special-cases that key
+    // as "set the prototype" instead. Object.defineProperty bypasses that, so
+    // a value staged this way survives JSON.stringify onto the wire intact.
+    function setPath(root, path, value) {
+      const parts = path.split('.');
+      let node = root;
+      for (let i = 0; i < parts.length; i++) {
+        const key = parts[i];
+        if (i === parts.length - 1) {
+          Object.defineProperty(node, key, { value, enumerable: true, writable: true, configurable: true });
+        } else {
+          let next = Object.getOwnPropertyDescriptor(node, key)?.value;
+          if (!next || typeof next !== 'object') {
+            next = {};
+            Object.defineProperty(node, key, { value: next, enumerable: true, writable: true, configurable: true });
+          }
+          node = next;
+        }
+      }
+    }
+
+    function coerce(v) {
+      if (v === 'true') return true;
+      if (v === 'false') return false;
+      if (v !== '' && !Number.isNaN(Number(v))) return Number(v);
+      return v;
+    }
+
+    mountTerminal(document.getElementById('term'), {
+      banner: `preferences — type 'help' to get started`,
+      onCommand: async cmd => {
+        const [word, ...rest] = cmd.split(/\s+/);
+
+        if (word === 'help') return [
+          'set <path> <value>   stage a setting, e.g. set theme dark',
+          'settings             show staged settings as JSON',
+          'reset                clear staged settings',
+          'apply                submit the settings',
+        ];
+        if (word === 'set') {
+          const [path, value] = rest;
+          if (!path || value === undefined) return 'usage: set <path> <value>';
+          setPath(settings, path, coerce(value));
+          return `staged ${path} = ${value}`;
+        }
+        if (word === 'settings') return JSON.stringify(settings);
+        if (word === 'reset') { settings = {}; return 'cleared'; }
+        if (word === 'apply') {
+          const r = await fetch(`/api/ctf/pwn2?pid=${PID}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ settings }),
+          });
+          const d = await r.json();
+          if (d.flag) return [`session: ${JSON.stringify(d.session)}`, `flag: ${d.flag}`];
+          return [`session: ${JSON.stringify(d.session)}`, `admin: ${d.admin}`];
+        }
+        return `command not found: ${word}`;
+      },
+    });
+  </script>
+</body>
+</html>

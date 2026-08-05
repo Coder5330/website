@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>rev1 — keygen-me</title>
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="../terminal.css">
+</head>
+<body>
+  <ul class="menu"><li><a href="../index.html">Back to CTF</a></li></ul>
+
+  <div class="term-wrap">
+    <div class="term-titlebar">
+      <span class="term-dot r"></span><span class="term-dot y"></span><span class="term-dot g"></span>
+      <span>keygen-me</span>
+    </div>
+    <div class="terminal" id="term"></div>
+    <a class="back" href="../index.html">&larr; back to challenges</a>
+  </div>
+
+  <script src="../terminal-lib.js"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const PID = params.get('pid');
+    let files = null;
+
+    function loadModule(source) {
+      const module = { exports: {} };
+      new Function('module', 'exports', source)(module, module.exports);
+      return module.exports;
+    }
+
+    async function ensureFiles() {
+      if (files) return files;
+      const buf = await (await fetch(`/api/ctf/rev1?pid=${PID}`)).arrayBuffer();
+      files = readStoredZipEntries(buf);
+      return files;
+    }
+
+    mountTerminal(document.getElementById('term'), {
+      banner: `keygen-me — type 'help' to get started`,
+      onCommand: async cmd => {
+        const [word, ...rest] = cmd.split(/\s+/);
+        const arg = rest.join(' ');
+
+        if (word === 'help') return [
+          'ls              list files',
+          'cat <file>      print a file',
+          'run <password>  call unlock(password)',
+        ];
+        if (word === 'ls') return Object.keys(await ensureFiles());
+        if (word === 'cat') {
+          const f = (await ensureFiles())[arg];
+          return f !== undefined ? f : `cat: ${arg}: no such file`;
+        }
+        if (word === 'run') {
+          if (!arg) return 'usage: run <password>';
+          const { unlock } = loadModule((await ensureFiles())['chall.js']);
+          return unlock(arg);
+        }
+        return `command not found: ${word}`;
+      },
+    });
+  </script>
+</body>
+</html>
